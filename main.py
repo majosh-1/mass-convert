@@ -11,7 +11,20 @@ use PIL for images
 
 '''
 
-valid_extensions = set(["jpg", "png", "webp"])
+class ImageIR:
+    '''
+    Uses Pillow image class to instantiate
+    '''
+    def __init__(self, img_path) -> None:
+        img = Image.open(img_path)
+        img = img.convert("RGBA")
+        pixels = list(img.get_flattened_data())
+
+        self.size = img.size
+        self.pixels = pixels
+        self.mode = "RGBA"
+
+valid_extensions = set(["jpeg", "png", "webp"])
 '''
 probably want to have stuff to pdf?
 
@@ -30,13 +43,25 @@ Converts a given file(given by img)
 into a different file type(given by extension)
 Assumes that extension has a "." at the start
 '''
-def convert_into(img_path: str, extension: str):
-    img = Image.open(img_path)
+def save_image_ir(image_ir: ImageIR, output_path: str, output_format: str):
+    width, height = image_ir.size
 
-    file, _ = os.path.splitext(img_path)
-    img.save(file + extension)
+    img = Image.new("RGBA", (width, height))
+
+    img.putdata(image_ir.pixels)
 
 
+    if output_format.lower() in ("jpg", "jpeg"):
+        color = (255, 255, 255, 255)
+        background = Image.new(
+            "RGBA",
+            (width, height),
+            color=color
+        )
+        img = Image.alpha_composite(background, img)
+        img = img.convert("RGB")
+
+    img.save(output_path, format=output_format.lower())
 
 
 '''
@@ -53,11 +78,33 @@ def is_valid_image(file_path: str):
         with Image.open(path) as img:
             img.verify()
             if img.format.lower() not in valid_extensions:
+                print(f"{path} is not a supported image")
                 return False
         return True
     except Exception as e:
         print(e)
         return False
+
+def format_from_extension(path):
+    file, ext = os.path.splitext(path)
+    ext = ext[1:]
+    if ext == "jpg":
+        ext = "jpeg"
+    return ext
+    
+
+def convert(input_path, output_path):
+
+    output_format = format_from_extension(output_path)
+
+    ir = ImageIR(file_path)
+
+    save_image_ir(
+        ir,
+        output_path,
+        output_format
+    )
+
 
 '''
 Assumes valid image
@@ -68,13 +115,28 @@ def check_file_format(file_path: str):
 
 
 if __name__ == "__main__":
-    file_path = "/home/majosh/Coding_projects/mass_convert/dog.png"
+    file_path = "/home/majosh/Coding_projects/mass_convert/search.jpg"
+    output =    "/home/majosh/Coding_projects/mass_convert/search.webp"
 
-    print(is_valid_image(file_path))
-    print(check_file_format(file_path))
-    img = Image.open(file_path)
-    print(f"This is information: bands {img.getbands()}\nthis is modes: {img.mode}")
-    # convert_into(file_path, ".jpg")
+    # print(is_valid_image(file_path))
+    # print(check_file_format(file_path))
+    # img = Image.open(file_path)
+    # print(f"This is information: bands {img.getbands()}\nthis is modes: {img.mode}")
+    # print("counter")
+    #
+    # ir = ImageIR(file_path)
+    # print(ir.pixels)
+    if not is_valid_image(file_path):
+        print("not valid image")
+        exit(1)
+    if not check_file_format(file_path):
+        print("not valid format")
+        exit(1)
+
+    print("Starting Convert...")
+    convert(file_path, output)
+    print("Done!")
+
 
 
 
@@ -90,4 +152,46 @@ and the user wants a jpg, what should the name of the new converted image be?
 
 
 '''
+
+
+'''
+Image conversion Tradeoffs
+
+Don't understand too well but
+Different image types can have different underlying ways of representing the image
+Don't necessarily know which is best, so might make a normalized one
+(possibly would want to have a compression tool)
+
+I think largely try to keep same mode, maybe do warnings if have to change the mode?
+
+
+
+
+
+'''
+
+'''
+Weird system idea
+
+Basically want to have a relationship from one thing to all other things
+like
+png could go from jpg, or webp, or ppm, etc.
+
+For png to jpg specifically, there is a problem relationship
+How is it possilble to outline these weird dependeices for a relatinoship
+
+Solution that was given
+Look into IR, used in compilers 
+
+PNG → JPG
+JPG → PNG
+WebP → PNG
+transparent PNG → JPG
+JPG → WebP
+'''
+
+
+
+
+
 
